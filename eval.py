@@ -37,12 +37,12 @@ def internal_health():
 
 def measure_boot_time():
     """Time from docker compose up to healthy (using existing container restart)."""
-    print("📊 Measuring boot time (container restart → healthy)...")
+    print(" Measuring boot time (container restart → healthy)...")
 
     # Stop the container
     result = run(["docker", "stop", CONTAINER], capture=True)
     if result.returncode != 0:
-        print(f"   ⚠️  Could not stop container: {result.stderr.strip()}")
+        print(f"     Could not stop container: {result.stderr.strip()}")
         return None
 
     start = time.time()
@@ -50,7 +50,7 @@ def measure_boot_time():
     # Start it again
     result = run(["docker", "start", CONTAINER], capture=True)
     if result.returncode != 0:
-        print(f"   ❌ Could not start container: {result.stderr.strip()}")
+        print(f"    Could not start container: {result.stderr.strip()}")
         return None
 
     # Poll until healthy
@@ -66,16 +66,16 @@ def measure_boot_time():
     elapsed = time.time() - start
 
     if healthy:
-        print(f"   ✅ Boot time: {elapsed:.1f}s (healthy after restart)")
+        print(f"    Boot time: {elapsed:.1f}s (healthy after restart)")
         return elapsed
     else:
-        print(f"   ❌ Boot time: timed out after {HEALTH_TIMEOUT}s")
+        print(f"    Boot time: timed out after {HEALTH_TIMEOUT}s")
         return None
 
 
 def measure_health_pass_rate(samples=10, interval=2):
     """Measure health check pass rate over N samples."""
-    print(f"📊 Measuring health check pass rate ({samples} samples, {interval}s interval)...")
+    print(f" Measuring health check pass rate ({samples} samples, {interval}s interval)...")
 
     passes = 0
     failures = 0
@@ -92,29 +92,29 @@ def measure_health_pass_rate(samples=10, interval=2):
             time.sleep(interval)
 
     rate = passes / samples * 100
-    print(f"   ✅ Health pass rate: {passes}/{samples} = {rate:.0f}%")
+    print(f"    Health pass rate: {passes}/{samples} = {rate:.0f}%")
     if bodies:
-        print(f"   📄 Sample response: {bodies[0]}")
+        print(f"    Sample response: {bodies[0]}")
     return rate, passes, failures
 
 
 def measure_crash_restart():
     """Kill the container, verify restart policy brings it back, health returns 200."""
-    print("📊 Measuring crash-restart recovery...")
+    print(" Measuring crash-restart recovery...")
 
     # Kill the container (simulates crash, exit code 137)
     result = run(["docker", "kill", CONTAINER], capture=True)
     if result.returncode != 0:
-        print(f"   ⚠️  Could not kill container: {result.stderr.strip()}")
+        print(f"     Could not kill container: {result.stderr.strip()}")
         return False
 
     # Check it exited
     time.sleep(2)
     result = run(["docker", "ps", "-a", "--filter", f"name={CONTAINER}", "--format", "{{.Status}}"], capture=True)
     status = result.stdout.strip()
-    print(f"   📄 After kill: {status}")
+    print(f"    After kill: {status}")
     exited = "Exited" in status
-    print(f"   {'✅' if exited else '❌'} Container exited after kill: {exited}")
+    print(f"   {'' if exited else ''} Container exited after kill: {exited}")
 
     # Start it again (restart policy unless-stopped should handle this, but
     # `docker kill` marks it as stopped; we start it manually to simulate
@@ -123,7 +123,7 @@ def measure_crash_restart():
     start = time.time()
     result = run(["docker", "start", CONTAINER], capture=True)
     if result.returncode != 0:
-        print(f"   ❌ Could not start container: {result.stderr.strip()}")
+        print(f"    Could not start container: {result.stderr.strip()}")
         return False
 
     # Poll until healthy
@@ -139,10 +139,10 @@ def measure_crash_restart():
     elapsed = time.time() - start
 
     if healthy:
-        print(f"   ✅ Crash-restart recovery: {elapsed:.1f}s to healthy")
+        print(f"    Crash-restart recovery: {elapsed:.1f}s to healthy")
         return True, elapsed
     else:
-        print(f"   ❌ Crash-restart recovery: timed out after {HEALTH_TIMEOUT}s")
+        print(f"    Crash-restart recovery: timed out after {HEALTH_TIMEOUT}s")
         return False, None
 
 
@@ -181,7 +181,7 @@ def main():
     monthly, daily = estimate_cost_per_day()
     results["cost_eur_per_month"] = monthly
     results["cost_eur_per_day"] = daily
-    print(f"📊 Estimated cost: €{monthly:.2f}/month, €{daily:.3f}/day (Hetzner CX22)")
+    print(f" Estimated cost: €{monthly:.2f}/month, €{daily:.3f}/day (Hetzner CX22)")
     print()
 
     # Summary
@@ -198,7 +198,7 @@ def main():
     results_path = PROJECT_ROOT / "eval-results.json"
     with open(results_path, "w") as f:
         json.dump(results, f, indent=2)
-    print(f"📄 Results written to {results_path}")
+    print(f" Results written to {results_path}")
 
     # Exit code: 0 if all critical checks pass
     critical_ok = (

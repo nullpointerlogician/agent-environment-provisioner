@@ -46,7 +46,7 @@ def wait_for_http(url, timeout_s=600, interval_s=5):
         except (urllib.error.URLError, urllib.error.HTTPError, OSError) as e:
             last_err = e
         time.sleep(interval_s)
-    print(f"❌ Timed out waiting for {url} to become healthy (last error: {last_err})")
+    print(f" Timed out waiting for {url} to become healthy (last error: {last_err})")
     return False
 
 
@@ -55,28 +55,28 @@ def run_local(port: int, hermes_image: str, config_backend: str, data_dir: str):
     provider_path = INFRA_DIR / "local"
 
     if not provider_path.exists():
-        print(f"❌ Error: local provider adapter not implemented at {provider_path}")
+        print(f" Error: local provider adapter not implemented at {provider_path}")
         sys.exit(1)
 
     if subprocess.run(["which", "tofu"], capture_output=True).returncode != 0:
-        print("❌ Error: 'tofu' (OpenTofu) is not installed. Local provider requires OpenTofu.")
+        print(" Error: 'tofu' (OpenTofu) is not installed. Local provider requires OpenTofu.")
         sys.exit(1)
 
     if subprocess.run(["which", "ansible-playbook"], capture_output=True).returncode != 0:
-        print("❌ Error: 'ansible-playbook' is not installed. Local provider requires Ansible.")
+        print(" Error: 'ansible-playbook' is not installed. Local provider requires Ansible.")
         sys.exit(1)
 
-    print(f"🛠️  Initializing OpenTofu driver for adapter: [local]...")
+    print(f"  Initializing OpenTofu driver for adapter: [local]...")
     run(["tofu", "init"], cwd=provider_path, capture=True)
 
     tofu_vars = [
         f"-var=ingress_port={port}",
     ]
 
-    print(f"🚀 Deploying OpenTofu layout via local adapter...")
+    print(f" Deploying OpenTofu layout via local adapter...")
     run(["tofu", "apply", "-auto-approve"] + tofu_vars, cwd=provider_path)
 
-    print("⚙️  Running Ansible orchestration overlay against localhost...")
+    print("  Running Ansible orchestration overlay against localhost...")
     ansible_vars = [
         "-e", f"ingress_port={port}",
         "-e", f"data_dir={data_dir}",
@@ -93,9 +93,9 @@ def run_local(port: int, hermes_image: str, config_backend: str, data_dir: str):
     outputs = json.loads(output_json.stdout)
     endpoint = outputs["target_endpoint"]["value"]
 
-    print("\n✨ [Deployment Complete] ✨")
-    print("🤖 Your Hermes Agent environment is active and waiting for requests at:")
-    print(f"👉 {endpoint}")
+    print("\n [Deployment Complete] ")
+    print(" Your Hermes Agent environment is active and waiting for requests at:")
+    print(f" {endpoint}")
 
 
 def run_tofu_pipeline(provider: str, port: int, hermes_image: str, config_backend: str, data_dir: str):
@@ -103,14 +103,14 @@ def run_tofu_pipeline(provider: str, port: int, hermes_image: str, config_backen
     provider_path = INFRA_DIR / provider
 
     if not provider_path.exists():
-        print(f"❌ Error: The provider adapter '{provider}' is not implemented at {provider_path}")
+        print(f" Error: The provider adapter '{provider}' is not implemented at {provider_path}")
         sys.exit(1)
 
     if subprocess.run(["which", "tofu"], capture_output=True).returncode != 0:
-        print("❌ Error: 'tofu' (OpenTofu) is not installed. Cloud providers require OpenTofu.")
+        print(" Error: 'tofu' (OpenTofu) is not installed. Cloud providers require OpenTofu.")
         sys.exit(1)
 
-    print(f"🛠️  Initializing OpenTofu driver for adapter: [{provider.upper()}]...")
+    print(f"  Initializing OpenTofu driver for adapter: [{provider.upper()}]...")
 
     tofu_vars = [
         f"-var=ingress_port={port}",
@@ -121,10 +121,10 @@ def run_tofu_pipeline(provider: str, port: int, hermes_image: str, config_backen
 
     try:
         run(["tofu", "init"], cwd=provider_path, capture=True)
-        print(f"🚀 Deploying state layout via {provider} adapter...")
+        print(f" Deploying state layout via {provider} adapter...")
         run(["tofu", "apply", "-auto-approve"] + tofu_vars, cwd=provider_path)
 
-        print("⚙️  Infrastructure provisioned. Launching Ansible orchestration overlay...")
+        print("  Infrastructure provisioned. Launching Ansible orchestration overlay...")
         ansible_vars = [
             "-e", f"ingress_port={port}",
             "-e", f"data_dir={data_dir}",
@@ -141,12 +141,12 @@ def run_tofu_pipeline(provider: str, port: int, hermes_image: str, config_backen
         outputs = json.loads(output_json.stdout)
         endpoint = outputs["target_endpoint"]["value"]
 
-        print("\n✨ [Deployment Complete] ✨")
-        print("🤖 Your Hermes Agent environment is active and waiting for requests at:")
-        print(f"👉 {endpoint}")
+        print("\n [Deployment Complete] ")
+        print(" Your Hermes Agent environment is active and waiting for requests at:")
+        print(f" {endpoint}")
 
     except subprocess.CalledProcessError as e:
-        print(f"\n❌ Pipeline execution failed during provisioning state: {e}")
+        print(f"\n Pipeline execution failed during provisioning state: {e}")
         sys.exit(1)
 
 

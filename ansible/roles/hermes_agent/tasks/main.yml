@@ -23,4 +23,4 @@
 
 - name: 4. Report deployment status
   debug:
-    msg: "🚀 Hermes Agent active! API reachable at http://127.0.0.1:{{ ingress_port }}"
+    msg: " Hermes Agent active! API reachable at http://127.0.0.1:{{ ingress_port }}"

@@ -41,7 +41,7 @@ def project_root():
     return PROJECT_ROOT
 
 
-# ── provision.py core logic ───────────────────────────────────────────────
+#  provision.py core logic 
 
 def test_wait_for_http_returns_true_on_200(project_root):
     """wait_for_http returns True when the endpoint returns HTTP 200."""
@@ -106,7 +106,7 @@ def test_provision_cli_rejects_invalid_provider(project_root):
     assert result.returncode != 0
 
 
-# ── Compose template rendering ────────────────────────────────────────────
+#  Compose template rendering 
 
 def test_compose_template_renders_valid_yaml(project_root):
     """The Jinja2 compose template renders to valid Docker Compose YAML."""
@@ -131,7 +131,7 @@ def test_compose_template_renders_valid_yaml(project_root):
     assert svc["restart"] == "unless-stopped"
 
 
-# ── Ansible playbook ──────────────────────────────────────────────────────
+#  Ansible playbook 
 
 def test_ansible_playbook_syntax_check(project_root):
     """ansible-playbook --syntax-check passes against the playbook."""
@@ -144,7 +144,7 @@ def test_ansible_playbook_syntax_check(project_root):
     assert result.returncode == 0, f"Ansible syntax check failed: {result.stderr}"
 
 
-# ── OpenTofu ──────────────────────────────────────────────────────────────
+#  OpenTofu 
 
 def test_opentofu_validate_passes(project_root):
     """tofu validate passes against the local provider configuration."""
@@ -158,7 +158,7 @@ def test_opentofu_validate_passes(project_root):
     assert result.returncode == 0, f"tofu validate failed: {result.stderr}"
 
 
-# ── tasks.py task runner ──────────────────────────────────────────────────
+#  tasks.py task runner 
 
 def test_tasks_test_runs(project_root):
     """python3 tasks.py test executes successfully end-to-end."""
@@ -199,7 +199,7 @@ def test_tasks_rejects_invalid_task(project_root):
     assert result.returncode != 0
 
 
-# ── .gitignore ────────────────────────────────────────────────────────────
+#  .gitignore 
 
 def test_gitignore_blocks_secrets(project_root):
     """.gitignore prevents .env from being tracked by git."""

@@ -30,6 +30,61 @@ A self-hosted, one-command deployment of Hermes Agent using OpenTofu → Ansible
 
 ---
 
+## Secrets Setup (Required Before `make apply`)
+
+Hermes Agent requires API keys and a config backend. You must set these up **before** running `python3 tasks.py apply`:
+
+### 1. Generate an age key pair
+
+```bash
+age-keygen -o age-key.txt
+```
+
+This creates `age-key.txt` (private key) and prints your public key (starts with `age1...`).
+
+### 2. Add your public key to `.sops.yaml`
+
+Edit `.sops.yaml` and replace `age1recipientplaceholder` with your public key:
+
+```yaml
+age:
+  - age1yourpublickeyhere
+```
+
+### 3. Edit `.env.example` and copy to `.env`
+
+```bash
+cp .env.example .env
+```
+
+Fill in your API keys in `.env` — never commit this file.
+
+### 4. Encrypt your secrets
+
+```bash
+sops --encrypt --age <your-age-public-key> \
+  --encrypted-regex '^(HERMES|API|SECRET|TOKEN|PASSWORD)' \
+  secrets.yaml > secrets.enc.yaml
+```
+
+Or use the provisioner task:
+
+```bash
+python3 tasks.py secrets-setup
+```
+
+This walks you through steps 1–4 interactively.
+
+### 5. Deploy
+
+```bash
+python3 tasks.py apply
+```
+
+Without `secrets.enc.yaml`, Hermes Agent will start but won't have API keys — the gateway will run but won't be able to route requests to external model providers.
+
+---
+
 ## Eval Results (Real Measurements)
 
 Run with `python3 eval.py`. Measured against a live deployment:
@@ -49,38 +104,38 @@ Full results: [`eval-results.json`](eval-results.json).
 
 ```
 agent-environment-provisioner/
-├── tasks.py                  # Python task runner: apply | destroy | test | health | clean | help
-├── config.yaml                   # Provider/hermes/network/workspace defaults
-├── .gitignore                    # Prevents secret/state leaks
-├── .sops.yaml                    # SOPS age encryption configuration
-├── .env.example                  # Example environment variables (copy to .env)
-├── cloud-init.yaml               # Cloud-init user data for VM targets
-├── secrets.enc.yaml              # Placeholder encrypted secrets (SOPS + age)
-├── ops-runbook.md                # Full lifecycle runbook
-├── eval.py                       # Eval metrics: boot time, health pass rate, crash-restart
-├── eval-results.json             # Real measurements from live deployment
-├── tests/                        # pytest test suite (behavioral, not stubs)
-│   └── test_provisioner.py       # 10 tests: IaC + orchestrator validation
-├── pytest.ini                    # pytest config with e2e marker
-├── .github/workflows/ci.yml      # GitHub Actions: validate + destroy on PR close
-├── opentofu/                     # --- Infrastructure Layer ---
-│   └── local/                    # Local provider adapter
-│       ├── main.tf               # OpenTofu interface (validation + output)
-│       ├── variables.tf          # Provider input variables
-│       └── outputs.tf            # target_endpoint output
-├── opentofu/shared/docker/       # Shared templates
-│   └── compose.tpl.yaml          # Ansible-templated Hermes Agent compose schema
-├── ansible/                      # --- Configuration Layer ---
-│   ├── inventory.ini             # Target hosts (localhost for local)
-│   ├── playbook.yml              # Main execution playbook
-│   └── roles/                    # Ansible roles
-│       ├── system_prep/          # Docker install, workspace directory
-│       └── hermes_agent/         # Compose deploy, health polling
-│           ├── tasks/
-│           │   └── main.yml
-│           └── templates/
-│               └── compose.tpl.yaml    # Hermes Agent compose template
-└── README.md                     # This file (you are here)
+ tasks.py                  # Python task runner: apply | destroy | test | health | clean | help
+ config.yaml                   # Provider/hermes/network/workspace defaults
+ .gitignore                    # Prevents secret/state leaks
+ .sops.yaml                    # SOPS age encryption configuration
+ .env.example                  # Example environment variables (copy to .env)
+ cloud-init.yaml               # Cloud-init user data for VM targets
+ secrets.enc.yaml              # Placeholder encrypted secrets (SOPS + age)
+ ops-runbook.md                # Full lifecycle runbook
+ eval.py                       # Eval metrics: boot time, health pass rate, crash-restart
+ eval-results.json             # Real measurements from live deployment
+ tests/                        # pytest test suite (behavioral, not stubs)
+    test_provisioner.py       # 10 tests: IaC + orchestrator validation
+ pytest.ini                    # pytest config with e2e marker
+ .github/workflows/ci.yml      # GitHub Actions: validate + destroy on PR close
+ opentofu/                     # --- Infrastructure Layer ---
+    local/                    # Local provider adapter
+        main.tf               # OpenTofu interface (validation + output)
+        variables.tf          # Provider input variables
+        outputs.tf            # target_endpoint output
+ opentofu/shared/docker/       # Shared templates
+    compose.tpl.yaml          # Ansible-templated Hermes Agent compose schema
+ ansible/                      # --- Configuration Layer ---
+    inventory.ini             # Target hosts (localhost for local)
+    playbook.yml              # Main execution playbook
+    roles/                    # Ansible roles
+        system_prep/          # Docker install, workspace directory
+        hermes_agent/         # Compose deploy, health polling
+            tasks/
+               main.yml
+            templates/
+                compose.tpl.yaml    # Hermes Agent compose template
+ README.md                     # This file (you are here)
 ```
 
 ---
@@ -177,10 +232,10 @@ These are estimates based on Hetzner Cloud pricing as of Dec 2026. Actual costs 
 
 | Provider | Status | Notes |
 |----------|--------|-------|
-| `local` | ✅ Implemented | Localhost via Docker Compose, no cloud credentials needed |
-| `aws` | ⬜ Stub | Wired in `provision.py`, `opentofu/aws/` not authored |
-| `gcp` | ⬜ Stub | Wired in `provision.py`, `opentofu/gcp/` not authored |
-| `digitalocean` | ⬜ Stub | Wired in `provision.py`, `opentofu/digitalocean/` not authored |
+| `local` |  Implemented | Localhost via Docker Compose, no cloud credentials needed |
+| `aws` |  Stub | Wired in `provision.py`, `opentofu/aws/` not authored |
+| `gcp` |  Stub | Wired in `provision.py`, `opentofu/gcp/` not authored |
+| `digitalocean` |  Stub | Wired in `provision.py`, `opentofu/digitalocean/` not authored |
 
 ---
 

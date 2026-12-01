@@ -139,7 +139,7 @@ No secrets are committed to git.
 
 | Provider | Status |
 |---|---|
-| `local` | ✅ Implemented (localhost via Docker Compose) |
-| `aws` | ⬜ Stub (wired in `provision.py`, `opentofu/aws/` not authored) |
-| `gcp` | ⬜ Stub |
-| `digitalocean` | ⬜ Stub |
+| `local` |  Implemented (localhost via Docker Compose) |
+| `aws` |  Stub (wired in `provision.py`, `opentofu/aws/` not authored) |
+| `gcp` |  Stub |
+| `digitalocean` |  Stub |

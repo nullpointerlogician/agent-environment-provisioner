@@ -49,7 +49,6 @@ SAFE_COMMANDS: List[str] = [
 # Helpers
 # ---------------------------------------------------------------------------
 
-
 def die(message: str, code: int = 1) -> None:
     """Print an error to stderr and exit."""
     print(f"ERROR: {message}", file=sys.stderr)
@@ -109,7 +108,7 @@ def cmd_apply(args: argparse.Namespace) -> None:
     if not data_path.is_absolute():
         die(f"--data-dir must be an absolute path, got: {data_dir}")
 
-    print(f"🚀 Applying OpenTofu layout (opentofu/local) on port {port} ...")
+    print(f"Applying OpenTofu layout (opentofu/local) on port {port} ...")
     run_cmd(
         ["tofu", "init"],
         cwd=PROJECT_ROOT / "opentofu" / "local",
@@ -121,7 +120,7 @@ def cmd_apply(args: argparse.Namespace) -> None:
         dry_run=args.dry_run,
     )
 
-    print(f"📦 Running Ansible playbook against localhost (data_dir={data_dir}) ...")
+    print(f"Running Ansible playbook against localhost (data_dir={data_dir}) ...")
     run_cmd(
         [
             "ansible-playbook",
@@ -134,7 +133,7 @@ def cmd_apply(args: argparse.Namespace) -> None:
         dry_run=args.dry_run,
     )
 
-    print("✅ Deployment complete")
+    print("Deployment complete")
 
 
 def cmd_destroy(args: argparse.Namespace) -> None:
@@ -150,14 +149,14 @@ def cmd_destroy(args: argparse.Namespace) -> None:
     except ValueError:
         die(f"--port must be a number, got: {port}")
 
-    print("🗑️  Destroying OpenTofu layout ...")
+    print("Destroying OpenTofu layout ...")
     run_cmd(
         ["tofu", "destroy", "-auto-approve"],
         cwd=PROJECT_ROOT / "opentofu" / "local",
         dry_run=args.dry_run,
     )
 
-    print(f"🛑 Stopping Hermes Agent container ({data_dir}/compose.yaml) ...")
+    print(f"Stopping Hermes Agent container ({data_dir}/compose.yaml) ...")
     compose_file = PROJECT_ROOT / data_dir / "compose.yaml"
     if compose_file.exists() or not args.dry_run:
         run_cmd(
@@ -165,7 +164,7 @@ def cmd_destroy(args: argparse.Namespace) -> None:
             dry_run=args.dry_run,
         )
 
-    print("✅ Destroy complete")
+    print("Destroy complete")
 
 
 def cmd_test(args: argparse.Namespace) -> None:
@@ -174,27 +173,27 @@ def cmd_test(args: argparse.Namespace) -> None:
     require_binary("ansible-playbook")
     require_binary("pytest")
 
-    print("🔎 Validating OpenTofu plan ...")
+    print("Validating OpenTofu plan ...")
     run_cmd(["tofu", "init"], cwd=PROJECT_ROOT / "opentofu" / "local", dry_run=args.dry_run)
     run_cmd(["tofu", "validate"], cwd=PROJECT_ROOT / "opentofu" / "local", dry_run=args.dry_run)
 
-    print("🔎 Validating Ansible playbook syntax ...")
+    print("Validating Ansible playbook syntax ...")
     run_cmd(
         ["ansible-playbook", "-i", "inventory.ini", "playbook.yml", "--syntax-check"],
         cwd=PROJECT_ROOT / "ansible",
         dry_run=args.dry_run,
     )
 
-    print("🔎 Validating Docker Compose template ...")
+    print("Validating Docker Compose template ...")
     compose_tpl = PROJECT_ROOT / "opentofu" / "shared" / "docker" / "compose.tpl.yaml"
     require_file(compose_tpl, "compose template")
     if not args.dry_run:
         import yaml  # type: ignore
         with open(compose_tpl) as f:
             yaml.safe_load(f)
-        print("✅ Compose template is valid YAML")
+        print("Compose template is valid YAML")
 
-    print("🔎 Running Python test suite ...")
+    print("Running Python test suite ...")
     run_cmd(
         [
             "python3", "-m", "pytest", "tests/test_provisioner.py", "-v",
@@ -204,7 +203,7 @@ def cmd_test(args: argparse.Namespace) -> None:
         dry_run=args.dry_run,
     )
 
-    print("✅ All checks passed")
+    print("All checks passed")
 
 
 def cmd_health(args: argparse.Namespace) -> None:
@@ -217,7 +216,7 @@ def cmd_health(args: argparse.Namespace) -> None:
     except ValueError:
         die(f"--port must be a number, got: {port}")
 
-    print(f"🏥 Checking Hermes Agent health (docker exec, port {port}) ...")
+    print(f"Checking Hermes Agent health (docker exec, port {port}) ...")
     run_cmd(
         [
             "docker", "exec", "hermes-agent",
@@ -225,7 +224,7 @@ def cmd_health(args: argparse.Namespace) -> None:
         ],
         dry_run=args.dry_run,
     )
-    print("✅ Healthy (HTTP 200)")
+    print("Healthy (HTTP 200)")
 
 
 def cmd_clean(args: argparse.Namespace) -> None:
@@ -246,11 +245,11 @@ def cmd_clean(args: argparse.Namespace) -> None:
             else:
                 if target.is_dir():
                     shutil.rmtree(target)
-                    print(f"🗑️  Removed {target}")
+                    print(f" Removed {target}")
                 else:
-                    print(f"⚠️  Not a directory, skipping: {target}")
+                    print(f" Not a directory, skipping: {target}")
 
-    print("✅ Clean complete")
+    print(" Clean complete")
 
 
 def cmd_help(args: argparse.Namespace) -> None:
@@ -266,6 +265,7 @@ def cmd_help(args: argparse.Namespace) -> None:
         ("test", "Validate IaC (tofu plan, ansible syntax, compose config, pytest)"),
         ("health", "Check Hermes Agent health endpoint"),
         ("clean", "Remove local state and caches"),
+        ("secrets-setup", "Set up secrets (age key, .sops.yaml, secrets.enc.yaml)"),
         ("help", "Show this help message"),
     ]
     for name, desc in tasks:
@@ -283,6 +283,121 @@ def cmd_help(args: argparse.Namespace) -> None:
     print("  python tasks.py health")
 
 
+def cmd_secrets_setup(args: argparse.Namespace) -> None:
+    """Interactive setup for secrets management (age key, .sops.yaml, secrets.enc.yaml)."""
+    print("Hermes Agent Secrets Setup")
+    print("=" * 45)
+    print("")
+    print("This walks you through setting up secrets encryption with SOPS + age.")
+    print("")
+
+    # Step 1: Check for age-keygen
+    import shutil
+
+    if shutil.which("age-keygen") is None:
+        die("age-keygen not found. Install age: https://github.com/FiloSottile/age")
+
+    # Step 2: Generate age key pair
+    age_key_path = PROJECT_ROOT / "age-key.txt"
+    if not age_key_path.exists() or not args.dry_run:
+        print("Step 1: Generate an age key pair")
+        run_cmd(["age-keygen", "-o", str(age_key_path)], dry_run=args.dry_run)
+    else:
+        print(f"Step 1: age-key.txt already exists at {age_key_path}")
+
+    # Read the public key
+    public_key = None
+    if not args.dry_run and age_key_path.exists():
+        with open(age_key_path) as f:
+            content = f.read()
+        # age-keygen output: first line is public key, second is private key
+        lines = content.strip().split("\n")
+        public_key = lines[0]
+        print(f"\nYour public key: {public_key}")
+        print("   Save this somewhere safe — you'll need it to decrypt secrets later.")
+        print("   The private key is on line 2 of age-key.txt.")
+
+    # Step 3: Update .sops.yaml
+    sops_path = PROJECT_ROOT / ".sops.yaml"
+    print("")
+    print("Step 2: Configure .sops.yaml")
+    if not args.dry_run and sops_path.exists():
+        with open(sops_path) as f:
+            content = f.read()
+        if "age1recipientplaceholder" in content:
+            print("   .sops.yaml still has placeholder age key.")
+            print(f"   Replace 'age1recipientplaceholder' with your public key: {public_key}")
+            print(f"   Then re-run: python3 tasks.py secrets-setup")
+        else:
+            print("   .sops.yaml already configured")
+    else:
+        print("   Edit .sops.yaml and replace 'age1recipientplaceholder' with:")
+        print(f"       age1{public_key[5:] if public_key.startswith('age1') else public_key}")
+
+    # Step 4: Copy .env.example to .env
+    env_example = PROJECT_ROOT / ".env.example"
+    env_file = PROJECT_ROOT / ".env"
+    print("")
+    print("Step 3: Create .env from .env.example")
+    if not args.dry_run and env_example.exists():
+        if env_file.exists():
+            print("   .env already exists — skipping (edit it manually to add API keys)")
+        else:
+            shutil.copy(env_example, env_file)
+            print("   Copied .env.example → .env")
+            print("   Edit .env and fill in your API keys — never commit this file.")
+    else:
+        print("   .env.example not found — create .env manually with your API keys")
+
+    # Step 5: Encrypt secrets
+    print("")
+    print("Step 4: Encrypt secrets with SOPS")
+    secrets_src = PROJECT_ROOT / "secrets.enc.yaml"
+    if not args.dry_run and sops_path.exists() and public_key:
+        if secrets_src.exists():
+            print("   secrets.enc.yaml already exists — overwrite? (y/N) ")
+            print("   (skipping — edit secrets.yaml and run sops --encrypt to re-encrypt)")
+        else:
+            # Create a placeholder secrets.yaml and encrypt it
+            secrets_src_template = PROJECT_ROOT / "secrets.yaml"
+            if not secrets_src_template.exists():
+                with open(secrets_src_template, "w") as f:
+                    f.write("HERMES_API_KEY=replace-with-your-key\n")
+                    f.write("HERMES_CONFIG_BACKEND=file\n")
+                print("   Created secrets.yaml template (edit with your real keys)")
+            run_cmd(
+                [
+                    "sops",
+                    "--encrypt",
+                    "--age",
+                    public_key,
+                    "--encrypted-regex",
+                    "^(HERMES|API|SECRET|TOKEN|PASSWORD)",
+                    "secrets.yaml",
+                ],
+                cwd=PROJECT_ROOT,
+                dry_run=args.dry_run,
+            )
+            if not args.dry_run:
+                import os
+
+                os.rename(
+                    PROJECT_ROOT / "secrets.enc.yaml",
+                    PROJECT_ROOT / "secrets.enc.yaml",
+                )
+    else:
+        print("   Skip — set up .sops.yaml with your public key first, then re-run")
+        print("   python3 tasks.py secrets-setup")
+
+    print("")
+    print("Secrets setup complete!")
+    print("")
+    print("Next steps:")
+    print("  1. Edit secrets.yaml with your real API keys")
+    print("  2. Re-run: python3 tasks.py secrets-setup (to re-encrypt)")
+    print("  3. Deploy: python3 tasks.py apply")
+
+
 # ---------------------------------------------------------------------------
 # Task registry
 # ---------------------------------------------------------------------------
@@ -293,6 +408,7 @@ TASKS: Dict[str, Callable[[argparse.Namespace], None]] = {
     "test": cmd_test,
     "health": cmd_health,
     "clean": cmd_clean,
+    "secrets-setup": cmd_secrets_setup,
     "help": cmd_help,
 }
 
