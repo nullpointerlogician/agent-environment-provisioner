@@ -1,0 +1,11 @@
+- name: Deploy Hermes Agent inference server
+  hosts: ai_servers
+  vars:
+    ingress_port: "{{ ingress_port | default(8642) }}"
+    data_dir: "{{ data_dir | default('/opt/data') }}"
+    hermes_image: "nousresearch/hermes-agent:latest"
+    config_backend: "file"
+
+  roles:
+    - role: system_prep
+    - role: hermes_agent

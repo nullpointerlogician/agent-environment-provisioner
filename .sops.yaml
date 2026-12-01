@@ -1,0 +1,14 @@
+# SOPS age encryption configuration
+
+# Age public keys that can decrypt secrets. Add your own age public key here.
+# Generate a key pair: age-keygen -o age-key.txt
+# The public key is the line starting with "age1..."
+age:
+  - age1recipientplaceholder  # REPLACE with your age public key
+
+# Creation rules: which files to encrypt and which key to use
+creation_rules:
+  - path: secrets\.enc\.yaml
+    encrypted_regex: '^(HERMES|API|SECRET|TOKEN|PASSWORD)'
+    age: >-
+      age1recipientplaceholder

@@ -1,0 +1,10 @@
+{
+  "boot_time_s": 52.53497767448425,
+  "health_pass_rate_pct": 100.0,
+  "health_pass_count": 10,
+  "health_fail_count": 0,
+  "crash_restart_ok": true,
+  "crash_restart_time_s": 54.74782109260559,
+  "cost_eur_per_month": 4.66,
+  "cost_eur_per_day": 0.15533333333333335
+}

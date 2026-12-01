@@ -1,0 +1,19 @@
+# Agent Environment Provisioner configuration
+# Provider-agnostic defaults consumed by provision.py and the Ansible playbook.
+
+provider: local
+
+hermes:
+  image: nousresearch/hermes-agent:latest
+  config_backend: file
+
+network:
+  ingress_port: 8642
+
+workspace:
+  data_dir: /opt/data
+
+ansible:
+  project_dest: /opt/data
+  inventory: ansible/inventory.ini
+  playbook: ansible/playbook.yml

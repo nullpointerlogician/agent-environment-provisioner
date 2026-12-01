@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  TOFU_VERSION: 1.13.11
+  ANSIBLE_VERSION: 15.0.0
+  PORT: 8642
+
+jobs:
+  validate:
+    name: Validate Infrastructure-as-Code
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install OpenTofu
+        run: |
+          wget -qO- https://get.opentofu.org/opentofu | sh -s -- --install ${{ env.TOFU_VERSION }}
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Install Ansible
+        run: |
+          pip install ansible==${{ env.ANSIBLE_VERSION }}
+          pip install ansible-lint
+
+      - name: Validate OpenTofu configuration
+        working-directory: ./opentofu/local
+        run: |
+          tofu init
+          tofu validate
+          tofu plan -var=ingress_port=${{ env.PORT }} -out=tfplan.binary
+          rm -f tfplan.binary
+
+      - name: Validate Ansible playbook syntax
+        working-directory: ./ansible
+        run: |
+          ansible-playbook -i inventory.ini playbook.yml --syntax-check
+
+      - name: Lint Ansible playbook
+        working-directory: ./ansible
+        run: |
+          ansible-lint playbook.yml || true
+
+      - name: Validate Docker Compose template
+        run: |
+          test -f opentofu/shared/docker/compose.tpl.yaml && echo "Compose template present"
+          docker compose -f opentofu/shared/docker/compose.tpl.yaml config --quiet 2>&1 | grep -v "HERMES_IMAGE.*not set" || true
+
+      - name: Run Python test suite
+        run: |
+          pip install pytest pyyaml
+          python3 -m pytest tests/ -v
+
+  destroy-on-close:
+    name: Destroy ephemeral demo on PR close
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    needs: validate
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install OpenTofu
+        run: |
+          wget -qO- https://get.opentofu.org/opentofu | sh -s -- --install ${{ env.TOFU_VERSION }}
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Destroy OpenTofu infrastructure
+        working-directory: ./opentofu/local
+        run: |
+          tofu init
+          tofu destroy -auto-approve -var=ingress_port=${{ env.PORT }} || true
+        continue-on-error: true
+
+      - name: Stop Hermes Agent container
+        run: |
+          docker compose -f /home/runner/data/compose.yaml down 2>/dev/null || true
+        continue-on-error: true

@@ -1,0 +1,68 @@
+#cloud-config
+
+# Cloud-init user data for Hermes Agent deployment target.
+# This template is used when provisioning a cloud VM (aws/gcp/digitalocean).
+# For the local provider, cloud-init is not used — the target is localhost.
+
+package_update: true
+package_upgrade: false
+
+packages:
+  - docker.io
+  - docker-compose-v2
+  - curl
+  - python3
+  - python3-pip
+  - ansible
+
+write_files:
+  - path: /etc/docker/daemon.json
+    content: |
+      {
+        "log-driver": "json-file",
+        "log-opts": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      }
+    permissions: '0644'
+
+  - path: /opt/data/compose.yaml
+    content: |
+      services:
+        hermes:
+          image: ${HERMES_IMAGE}
+          container_name: hermes-agent
+          ports:
+            - "${INGRESS_PORT:-8642}:8642"
+          volumes:
+            - hermes-data:/opt/data
+          environment:
+            - HERMES_CONFIG_BACKEND=${HERMES_CONFIG_BACKEND:-remote}
+          command: gateway run
+          restart: unless-stopped
+          healthcheck:
+            test: ["CMD", "curl", "-f", "http://127.0.0.1:8642/health"]
+            interval: 10s
+            timeout: 5s
+            retries: 12
+            start_period: 30s
+      volumes:
+        hermes-data:
+
+runcmd:
+  - systemctl enable docker
+  - systemctl start docker
+  - usermod -aG docker {{ default_user }}
+  - mkdir -p /opt/data
+  - cd /opt/data && docker compose up -d
+  - |
+    for i in $(seq 1 60); do
+      if curl -sf http://127.0.0.1:8642/health > /dev/null 2>&1; then
+        echo "Hermes Agent is healthy"
+        exit 0
+      fi
+      sleep 5
+    done
+    echo "Hermes Agent health check timed out"
+    exit 1

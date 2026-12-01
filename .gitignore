@@ -1,0 +1,30 @@
+# OpenTofu state and cache
+.tofu/
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+
+# Secrets (never commit)
+.env
+*.env
+*.enc.yaml
+secrets/
+sops/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# OS
+.DS_Store
+
+# Local provisioning output
+provisioned_hosts.json
+
+# Python virtualenv
+.venv/

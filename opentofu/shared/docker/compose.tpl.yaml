@@ -1,0 +1,24 @@
+services:
+  hermes:
+    image: "{{ hermes_image }}"
+    container_name: hermes-agent
+    ports:
+      - "{{ ingress_port }}:8642"
+      - "9119:9119"
+    volumes:
+      - hermes-data:/opt/data
+      - "{{ data_dir }}/config.yaml:/opt/data/config.yaml:ro"
+    environment:
+      - HERMES_CONFIG_BACKEND={{ config_backend }}
+      - HERMES_DASHBOARD=1
+    command: gateway run
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:{{ ingress_port }}/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  hermes-data:

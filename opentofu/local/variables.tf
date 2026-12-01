@@ -1,0 +1,23 @@
+variable "ingress_port" {
+  description = "Host port exposed for the Hermes Agent API"
+  type        = number
+  default     = 8642
+}
+
+variable "data_dir" {
+  description = "Persistent workspace directory mounted into the container"
+  type        = string
+  default     = "/opt/data"
+}
+
+variable "hermes_image" {
+  description = "Hermes Agent Docker image"
+  type        = string
+  default     = "nousresearch/hermes-agent:latest"
+}
+
+variable "config_backend" {
+  description = "Hermes config backend: local or remote"
+  type        = string
+  default     = "remote"
+}

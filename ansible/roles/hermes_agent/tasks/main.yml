@@ -1,0 +1,26 @@
+- name: 1. Interpolate and transfer Docker Compose template
+  template:
+    src: compose.tpl.yaml
+    dest: "{{ data_dir }}/compose.yaml"
+    mode: '0644'
+
+- name: 2. Fire up Hermes Agent container via Docker Compose
+  command:
+    cmd: "docker compose up -d"
+    chdir: "{{ data_dir }}"
+  register: compose_execution
+  changed_when: compose_execution.rc == 0
+
+- name: 3. Wait and poll health endpoint until Hermes Agent is ready
+  command:
+    cmd: "docker exec hermes-agent curl -sf http://127.0.0.1:{{ ingress_port }}/health"
+  register: server_health_check
+  changed_when: false
+  failed_when: server_health_check.rc != 0
+  until: server_health_check.rc == 0
+  retries: 60
+  delay: 5
+
+- name: 4. Report deployment status
+  debug:
+    msg: "🚀 Hermes Agent active! API reachable at http://127.0.0.1:{{ ingress_port }}"
