@@ -14,7 +14,7 @@ INFRA_DIR = PROJECT_ROOT / "opentofu"
 ANSIBLE_DIR = PROJECT_ROOT / "ansible"
 
 DEFAULTS = {
-    "hermes_image": "nousresearch/hermes-agent:latest",
+    "hermes_image": "nousresearch/hermes-agent:0.23.5",
     "config_backend": "file",
     "data_dir": "/opt/data",
     "port": 8642,

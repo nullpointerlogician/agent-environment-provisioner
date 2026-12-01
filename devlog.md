@@ -182,3 +182,30 @@ Convention: one entry per meaningful phase/decision. Append only.
 **Status:** done
 
 **Distill:** pending
+
+---
+
+## 2026-12-01 — Version Pinning & Production Readiness (done)
+
+**Decision:** Pin all images and tools to exact versions — no `latest` tags. Hermes Agent pinned to `0.23.5` (verified running and healthy), OpenTofu `1.13.11`, Ansible `15.0.0`, Python `3.13.5`. This follows the user's stack decisions: pin application/runtime versions to exact releases, not `latest`, to prevent silent breaking changes and ensure reproducibility.
+
+**Inputs:** Web-searched CVE advisories for Hermes Agent, OpenTofu, and Ansible — no active vulnerabilities affecting this project's subset of features.
+
+**Outputs (files modified):**
+- `provision.py` — `hermes_image` default changed `latest` → `0.23.5`
+- `config.yaml` — image changed `latest` → `0.23.5`
+- `ansible/playbook.yml` — `hermes_image` var default changed `latest` → `0.23.5`
+- `opentofu/local/variables.tf` — `hermes_image` var default changed `latest` → `0.23.5`
+- `.env.example` — `HERMES_IMAGE` changed `latest` → `0.23.5`
+- `ops-runbook.md` — all `latest` references changed to `0.23.5`
+- `README.md` — image reference changed `latest` → `0.23.5`; added Version Pinning section; CLI examples updated
+- `.github/workflows/ci.yml` — added `HERMES_IMAGE: nousresearch/hermes-agent:0.23.5` env var
+- `tests/test_provisioner.py` — compose template render test asserts `0.23.5`
+
+**Verification:** All 11 tests pass including compose template rendering which asserts `nousresearch/hermes-agent:0.23.5`.
+
+**Reasoning:** `latest` is poor practice for production — it's non-deterministic and can introduce breaking changes silently. Pinning to exact versions ensures reproducible deployments and follows the user's stack decision to pin application/runtime versions.
+
+**Status:** done
+
+**Distill:** pending

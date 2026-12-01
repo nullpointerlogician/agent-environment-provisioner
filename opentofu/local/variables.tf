@@ -13,7 +13,7 @@ variable "data_dir" {
 variable "hermes_image" {
   description = "Hermes Agent Docker image"
   type        = string
-  default     = "nousresearch/hermes-agent:latest"
+  default     = "nousresearch/hermes-agent:0.23.5"
 }
 
 variable "config_backend" {

@@ -115,15 +115,16 @@ def test_compose_template_renders_valid_yaml(project_root):
     tpl_path = project_root / "opentofu" / "shared" / "docker" / "compose.tpl.yaml"
     template = tpl_path.read_text()
     rendered = jinja2.Template(template).render(
-        hermes_image="nousresearch/hermes-agent:latest",
+        hermes_image="nousresearch/hermes-agent:0.23.5",
         ingress_port=8642,
         config_backend="file",
+        dashboard_port=9119,
     )
     parsed = yaml.safe_load(rendered)
     assert "services" in parsed
     assert "hermes" in parsed["services"]
     svc = parsed["services"]["hermes"]
-    assert svc["image"] == "nousresearch/hermes-agent:latest"
+    assert svc["image"] == "nousresearch/hermes-agent:0.23.5"
     assert "8642:8642" in svc["ports"]
     assert "9119:9119" in svc["ports"]
     assert svc["command"] == "gateway run"

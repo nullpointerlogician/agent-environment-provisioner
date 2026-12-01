@@ -18,13 +18,9 @@ __pycache__/
 *.pyo
 .pytest_cache/
 .venv/
-venv/
 
 # OS
 .DS_Store
 
 # Local provisioning output
 provisioned_hosts.json
-
-# Python virtualenv
-.venv/

@@ -62,7 +62,7 @@ This runs:
 
 ```bash
 make apply PORT=9090
-python3 provision.py --provider local --hermes-image nousresearch/hermes-agent:latest --port 8642 --config-backend file
+python3 provision.py --provider local --hermes-image nousresearch/hermes-agent:0.23.5 --port 8642 --config-backend file
 ```
 
 ### Lifecycle
@@ -87,7 +87,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push and PR:
 
 ## Hermes Agent Specifics
 
-- **Image**: `nousresearch/hermes-agent:latest`
+- **Image**: `nousresearch/hermes-agent:0.23.5` (pinned — not `latest`; pinned versions prevent silent breaking changes)
 - **Port**: `8642` (OpenAI-compatible API + health endpoint)
 - **Command**: `gateway run` (supervised by s6-overlay inside the container)
 - **Persistent workspace**: `/opt/data` (configurable via `data_dir`); mounted as a named Docker volume (`data_hermes-data`) so sessions, skills, config, and state survive container restarts
@@ -137,6 +137,19 @@ Install Ansible:
 ```bash
 pip3 install ansible
 ```
+
+## Version Pinning
+
+All images and tools are pinned to exact versions — no `latest` tags:
+
+| Component | Version |
+|-----------|---------|
+| Hermes Agent | `nousresearch/hermes-agent:0.23.5` |
+| OpenTofu | `1.13.11` |
+| Ansible | `15.0.0` |
+| Python | `3.13.5` |
+
+Pinned versions prevent silent breaking changes and ensure reproducible deployments. Review pinned versions on a cadence and update deliberately after checking changelogs — never use `latest` for production deployments.
 
 ## Verification
 

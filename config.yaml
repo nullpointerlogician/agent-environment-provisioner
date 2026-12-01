@@ -4,7 +4,7 @@
 provider: local
 
 hermes:
-  image: nousresearch/hermes-agent:latest
+  image: nousresearch/hermes-agent:0.23.5
   config_backend: file
 
 network:

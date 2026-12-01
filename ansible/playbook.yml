@@ -3,7 +3,7 @@
   vars:
     ingress_port: "{{ ingress_port | default(8642) }}"
     data_dir: "{{ data_dir | default('/opt/data') }}"
-    hermes_image: "nousresearch/hermes-agent:latest"
+    hermes_image: "nousresearch/hermes-agent:0.23.5"
     config_backend: "file"
 
   roles:

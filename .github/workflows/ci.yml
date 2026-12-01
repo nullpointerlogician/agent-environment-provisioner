@@ -10,6 +10,7 @@ env:
   TOFU_VERSION: 1.13.11
   ANSIBLE_VERSION: 15.0.0
   PORT: 8642
+  HERMES_IMAGE: nousresearch/hermes-agent:0.23.5
 
 jobs:
   validate:

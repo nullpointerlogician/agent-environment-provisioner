@@ -22,13 +22,13 @@ Runs:
 ### Custom port / image
 
 ```bash
-make apply PORT=9090 HERMES_IMAGE=nousresearch/hermes-agent:latest
+make apply PORT=9090 HERMES_IMAGE=nousresearch/hermes-agent:0.23.5
 ```
 
 Or via `provision.py` directly:
 
 ```bash
-python3 provision.py --provider local --port 8642 --hermes-image nousresearch/hermes-agent:latest --config-backend file
+python3 provision.py --provider local --port 8642 --hermes-image nousresearch/hermes-agent:0.23.5 --config-backend file
 ```
 
 ### Health check
