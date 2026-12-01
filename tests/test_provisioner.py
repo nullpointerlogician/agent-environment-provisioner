@@ -158,18 +158,45 @@ def test_opentofu_validate_passes(project_root):
     assert result.returncode == 0, f"tofu validate failed: {result.stderr}"
 
 
-# ── Makefile ──────────────────────────────────────────────────────────────
+# ── tasks.py task runner ──────────────────────────────────────────────────
 
-def test_make_test_runs(project_root):
-    """make test executes successfully end-to-end."""
+def test_tasks_test_runs(project_root):
+    """python3 tasks.py test executes successfully end-to-end."""
     result = subprocess.run(
-        ["make", "test"],
+        ["python3", "tasks.py", "test"],
         cwd=project_root,
         capture_output=True,
         text=True,
         env=env_with_tofu(),
     )
-    assert result.returncode == 0, f"make test failed: {result.stderr}"
+    assert result.returncode == 0, f"tasks.py test failed: {result.stderr}"
+
+
+def test_tasks_cli_help_runs(project_root):
+    """python3 tasks.py --help actually executes and lists expected tasks."""
+    result = subprocess.run(
+        ["python3", "tasks.py", "--help"],
+        cwd=project_root,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "apply" in result.stdout
+    assert "destroy" in result.stdout
+    assert "test" in result.stdout
+    assert "health" in result.stdout
+    assert "clean" in result.stdout
+
+
+def test_tasks_rejects_invalid_task(project_root):
+    """python3 tasks.py with invalid task exits non-zero."""
+    result = subprocess.run(
+        ["python3", "tasks.py", "not-a-real-task"],
+        cwd=project_root,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode != 0
 
 
 # ── .gitignore ────────────────────────────────────────────────────────────

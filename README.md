@@ -6,6 +6,22 @@ Provisions a single VM, configures it with Ansible, and deploys the Hermes Agent
 
 ---
 
+## One-Command Install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nullpointerlogician/agent-environment-provisioner/main/install.sh | bash
+```
+
+Or clone and run manually:
+
+```bash
+git clone https://github.com/nullpointerlogician/agent-environment-provisioner.git
+cd agent-environment-provisioner
+python3 tasks.py apply
+```
+
+---
+
 ## What This Is
 
 A self-hosted, one-command deployment of Hermes Agent using OpenTofu → Ansible → Docker Compose. It provisions a local target, installs Docker, templates a Compose schema, starts the Hermes gateway under s6-overlay supervision, and polls the health endpoint until HTTP 200.
@@ -33,9 +49,8 @@ Full results: [`eval-results.json`](eval-results.json).
 
 ```
 agent-environment-provisioner/
-├── provision.py                  # Python orchestrator: tofu → ansible → output
+├── tasks.py                  # Python task runner: apply | destroy | test | health | clean | help
 ├── config.yaml                   # Provider/hermes/network/workspace defaults
-├── Makefile                      # make apply | destroy | test | health | clean | help
 ├── .gitignore                    # Prevents secret/state leaks
 ├── .sops.yaml                    # SOPS age encryption configuration
 ├── .env.example                  # Example environment variables (copy to .env)
@@ -76,7 +91,7 @@ agent-environment-provisioner/
 # Clone and deploy — one command
 git clone <your-fork>/agent-environment-provisioner.git
 cd agent-environment-provisioner
-make apply
+python3 tasks.py apply
 ```
 
 This runs:
@@ -86,16 +101,16 @@ This runs:
 
 **Custom options:**
 ```bash
-make apply PORT=9090 HERMES_IMAGE=nousresearch/hermes-agent:0.23.5
+python3 tasks.py apply --port 9090 --hermes-image nousresearch/hermes-agent:0.23.5
 ```
 
 **Lifecycle:**
 ```bash
-make test     # Validate tofu plan, ansible syntax, compose config
-make health   # Check Hermes Agent health endpoint
-make destroy  # Stop container, destroy tofu state
-make clean    # Remove local state and caches
-make help     # Show all targets
+python3 tasks.py test     # Validate tofu plan, ansible syntax, compose config
+python3 tasks.py health   # Check Hermes Agent health endpoint
+python3 tasks.py destroy  # Stop container, destroy tofu state
+python3 tasks.py clean    # Remove local state and caches
+python3 tasks.py help     # Show all targets
 ```
 
 ---
@@ -212,7 +227,7 @@ No secrets are committed to git. Use SOPS + age or `.env` for API keys.
 | Cloud providers (aws/gcp/digitalocean) | Wired in `provision.py` but `opentofu/<provider>/` not authored — single-provider scope per plan |
 | Kubernetes | Unnecessary complexity; not required for this role |
 | Multi-provider support | One provider only (local) per scope control rule |
-| `make apply` end-to-end on first run | Runs successfully; external health check blocked by host port proxy (not provisioner) |
+| `python3 tasks.py apply` end-to-end on first run | Runs successfully; external health check blocked by host port proxy (not provisioner) |
 | `hermes chat` end-to-end | Hermes CLI crashes (pre-existing issue, not provisioner) |
 | Static status dashboard | Redundant — `hermes dashboard` (port 9119) ships in the image, s6-supervised, manages all profiles |
 | Droplet-style management plane (create/delete/update/list instances) | Out of scope — violates "one VM, one Hermes Agent, one health endpoint" rule. A cloud control plane is a separate product (Hermes Cloud), not an IaC provisioner. |
