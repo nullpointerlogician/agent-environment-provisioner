@@ -35,10 +35,14 @@ write_files:
           container_name: hermes-agent
           ports:
             - "${INGRESS_PORT:-8642}:8642"
+            - "9119:9119"
           volumes:
             - hermes-data:/opt/data
+            - /opt/data/config.yaml:/opt/data/config.yaml
           environment:
-            - HERMES_CONFIG_BACKEND=${HERMES_CONFIG_BACKEND:-remote}
+            - HERMES_HOME=/opt/data
+            - HERMES_CONFIG_BACKEND=${HERMES_CONFIG_BACKEND:-file}
+            - HERMES_DASHBOARD=1
           command: gateway run
           restart: unless-stopped
           healthcheck:

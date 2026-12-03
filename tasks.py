@@ -13,6 +13,7 @@ Replaces Makefile with a Python-native task runner that is:
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import shutil
@@ -252,6 +253,49 @@ def cmd_clean(args: argparse.Namespace) -> None:
     print(" Clean complete")
 
 
+def cmd_backup(args: argparse.Namespace) -> None:
+    """Back up the hermes-data Docker volume to a host directory."""
+    require_binary("docker")
+
+    backup_dir = args.backup_dir
+    backup_path = Path(backup_dir)
+    if not backup_path.is_absolute():
+        backup_path = PROJECT_ROOT / backup_path
+
+    timestamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    backup_file = backup_path / f"hermes-data-{timestamp}.tar.gz"
+
+    if not args.dry_run:
+        backup_path.mkdir(parents=True, exist_ok=True)
+
+    print(f"Backing up hermes-data volume to {backup_file} ...")
+    run_cmd(
+        [
+            "docker",
+            "run",
+            "--rm",
+            "-v",
+            "hermes-data:/source:ro",
+            "-v",
+            str(backup_path) + ":/backup",
+            "alpine:3.21",
+            "tar",
+            "czf",
+            f"/backup/hermes-data-{timestamp}.tar.gz",
+            "-C",
+            "/source",
+            ".",
+        ],
+        dry_run=args.dry_run,
+    )
+
+    if not args.dry_run and backup_file.exists():
+        size = backup_file.stat().st_size
+        print(f"Backup complete: {backup_file} ({size} bytes)")
+    else:
+        print("Backup complete (dry-run)")
+
+
 def cmd_help(args: argparse.Namespace) -> None:
     """Show available tasks."""
     print("Agent Environment Provisioner — Task Runner")
@@ -261,6 +305,7 @@ def cmd_help(args: argparse.Namespace) -> None:
     print("")
     tasks = [
         ("apply", "Provision local infra and deploy Hermes Agent"),
+        ("backup", "Back up hermes-data Docker volume to a host directory"),
         ("destroy", "Destroy provisioned infrastructure"),
         ("test", "Validate IaC (tofu plan, ansible syntax, compose config, pytest)"),
         ("health", "Check Hermes Agent health endpoint"),
@@ -271,7 +316,6 @@ def cmd_help(args: argparse.Namespace) -> None:
     for name, desc in tasks:
         print(f"  {name:<12} {desc}")
     print("")
-    print("Global options:")
     print("  --port PORT        Ingress port (default: 8642)")
     print("  --data-dir DIR     Data directory (default: /opt/data)")
     print("  --dry-run          Print commands without executing")
@@ -365,7 +409,7 @@ def cmd_secrets_setup(args: argparse.Namespace) -> None:
                     f.write("HERMES_API_KEY=replace-with-your-key\n")
                     f.write("HERMES_CONFIG_BACKEND=file\n")
                 print("   Created secrets.yaml template (edit with your real keys)")
-            run_cmd(
+            result = run_cmd(
                 [
                     "sops",
                     "--encrypt",
@@ -379,12 +423,9 @@ def cmd_secrets_setup(args: argparse.Namespace) -> None:
                 dry_run=args.dry_run,
             )
             if not args.dry_run:
-                import os
-
-                os.rename(
-                    PROJECT_ROOT / "secrets.enc.yaml",
-                    PROJECT_ROOT / "secrets.enc.yaml",
-                )
+                output_path = PROJECT_ROOT / "secrets.enc.yaml"
+                output_path.write_text(result.stdout)
+                print(f"   Encrypted secrets written to {output_path}")
     else:
         print("   Skip — set up .sops.yaml with your public key first, then re-run")
         print("   python3 tasks.py secrets-setup")
@@ -404,6 +445,7 @@ def cmd_secrets_setup(args: argparse.Namespace) -> None:
 
 TASKS: Dict[str, Callable[[argparse.Namespace], None]] = {
     "apply": cmd_apply,
+    "backup": cmd_backup,
     "destroy": cmd_destroy,
     "test": cmd_test,
     "health": cmd_health,
@@ -426,6 +468,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--data-dir",
         default=DEFAULTS["data_dir"],
         help="Persistent workspace directory (default: /opt/data)",
+    )
+    parser.add_argument(
+        "--backup-dir",
+        default="./backups",
+        help="Backup output directory (default: ./backups)",
     )
     parser.add_argument(
         "--dry-run",

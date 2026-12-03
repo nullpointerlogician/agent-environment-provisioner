@@ -177,7 +177,7 @@ python3 tasks.py help     # Show all targets
 | Image | `nousresearch/hermes-agent:0.23.5` (pinned — not `latest`) |
 | Port | `8642` (OpenAI-compatible API + health endpoint) |
 | Command | `gateway run` (supervised by s6-overlay inside the container) |
-| Persistent workspace | `/opt/data` — named Docker volume (`data_hermes-data`) so sessions, skills, config, and state survive container restarts |
+| Persistent workspace | `/opt/data` — named Docker volume (`hermes-data`) so sessions, skills, config, and Hermes state (via `HERMES_HOME=/opt/data`) survive container restarts and destruction. **Note:** the volume lives on the Docker host — if the host itself is destroyed, back up with `python3 tasks.py backup` first. |
 | Config backend | `file` (Hermes Agent image accepts `file` or `remote`; `local` is not accepted by this build) |
 | Restart | `unless-stopped` (container-level; s6-overlay handles gateway restart) |
 | Health check | `curl -f http://127.0.0.1:8642/health` |

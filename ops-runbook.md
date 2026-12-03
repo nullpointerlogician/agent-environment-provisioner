@@ -49,7 +49,24 @@ curl -sf http://localhost:8642/health && echo "OK" || echo "UNHEALTHY"
 make destroy
 ```
 
-Stops the Hermes Agent container, destroys OpenTofu state, removes `/opt/data/compose.yaml`.
+Stops the Hermes Agent container, destroys OpenTofu state, removes `/opt/data/compose.yaml`. **The `hermes-data` named volume is preserved** so Hermes state survives destruction — back it up first if you need it.
+
+### Back up Hermes data
+
+```bash
+python3 tasks.py backup
+```
+
+Exports the `hermes-data` Docker volume to a timestamped `.tar.gz` in `./backups/` (overridable with `--backup-dir`). Runs `docker run --rm -v hermes-data:/source:ro ...` so it works whether or not the container is currently running.
+
+### Restore Hermes data from backup
+
+```bash
+docker run --rm -v hermes-data:/target -v /path/to/backup.tar.gz:/backup.tar.gz alpine:latest \
+  tar xzf /backup.tar.gz -C /target
+```
+
+Then restart the container: `docker compose -f /opt/data/compose.yaml up -d`.
 
 ### Clean local caches
 
@@ -84,7 +101,7 @@ Runs `tofu validate`, `ansible-playbook --syntax-check`, and confirms the compos
 
 | Path | Purpose |
 |---|---|
-| `/opt/data` | Persistent workspace mounted into container (sessions, skills, config). Backed by named Docker volume `data_hermes-data` so data survives container restarts and recreation. Set via `data_dir` var; defaults to `/opt/data`. |
+| `/opt/data` | Persistent workspace mounted into container (sessions, skills, config). Backed by named Docker volume `hermes-data` so data survives container restarts and destruction. **Host destruction warning:** the volume lives on the Docker host — back up with `python3 tasks.py backup` before destroying the host. Set via `data_dir` var; defaults to `/opt/data`. |
 | `/opt/data/compose.yaml` | Rendered Docker Compose file (Ansible-templated at deploy time) |
 
 ---

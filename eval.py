@@ -116,10 +116,15 @@ def measure_crash_restart():
     exited = "Exited" in status
     print(f"   {'' if exited else ''} Container exited after kill: {exited}")
 
-    # Start it again (restart policy unless-stopped should handle this, but
-    # `docker kill` marks it as stopped; we start it manually to simulate
-    # recovery — in a real crash with `docker run --restart unless-stopped`,
-    # the daemon restarts it automatically)
+    # Verify Docker auto-restarted the container (restart: unless-stopped).
+    # In a real crash with `restart: unless-stopped`, the daemon brings the
+    # container back automatically; we check for that here.
+    time.sleep(3)
+    result = run(["docker", "ps", "--filter", f"name={CONTAINER}", "--format", "{{.Status}}"], capture=True)
+    autorestarted = "Up" in result.stdout
+    print(f"    Container auto-restarted after kill: {autorestarted}")
+    if not autorestarted:
+        print("    Container did not auto-restart; starting manually to continue test")
     start = time.time()
     result = run(["docker", "start", CONTAINER], capture=True)
     if result.returncode != 0:

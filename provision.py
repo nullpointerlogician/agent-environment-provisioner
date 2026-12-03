@@ -161,8 +161,8 @@ def main():
     parser.add_argument("--hermes-image", default=DEFAULTS["hermes_image"],
                         help="Hermes Agent Docker image")
     parser.add_argument("--config-backend", default=DEFAULTS["config_backend"],
-                        choices=["local", "remote"],
-                        help="Hermes config backend (local or remote config plane)")
+                        choices=["file", "remote"],
+                        help="Hermes config backend (file or remote config plane)")
     parser.add_argument("--data-dir", default=DEFAULTS["data_dir"],
                         help="Persistent workspace directory mounted into the container")
     parser.add_argument("--port", type=int, default=DEFAULTS["port"],

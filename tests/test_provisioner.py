@@ -119,6 +119,7 @@ def test_compose_template_renders_valid_yaml(project_root):
         ingress_port=8642,
         config_backend="file",
         dashboard_port=9119,
+        data_dir="/opt/data",
     )
     parsed = yaml.safe_load(rendered)
     assert "services" in parsed
@@ -129,6 +130,13 @@ def test_compose_template_renders_valid_yaml(project_root):
     assert "9119:9119" in svc["ports"]
     assert svc["command"] == "gateway run"
     assert svc["restart"] == "unless-stopped"
+
+    # Persistence assertions
+    env = {e.split("=", 1)[0]: e.split("=", 1)[1] for e in svc.get("environment", [])}
+    assert env.get("HERMES_HOME") == "/opt/data", "HERMES_HOME must point at the persistent volume"
+    assert "/opt/data/config.yaml:/opt/data/config.yaml" in svc["volumes"], "config.yaml must be bind-mounted rw (not :ro)"
+    assert any("hermes-data:/opt/data" == v for v in svc["volumes"]), "hermes-data named volume must mount /opt/data"
+    assert "hermes-data" in parsed.get("volumes", {}), "hermes-data named volume must be defined"
 
 
 #  Ansible playbook 

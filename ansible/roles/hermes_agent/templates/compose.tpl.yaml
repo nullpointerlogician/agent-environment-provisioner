@@ -7,8 +7,9 @@ services:
       - "9119:9119"
     volumes:
       - hermes-data:/opt/data
-      - "{{ data_dir }}/config.yaml:/opt/data/config.yaml:ro"
+      - "{{ data_dir }}/config.yaml:/opt/data/config.yaml"
     environment:
+      - HERMES_HOME=/opt/data
       - HERMES_CONFIG_BACKEND={{ config_backend }}
       - HERMES_DASHBOARD=1
     command: gateway run

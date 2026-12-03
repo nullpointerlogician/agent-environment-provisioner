@@ -209,3 +209,63 @@ Convention: one entry per meaningful phase/decision. Append only.
 **Status:** done
 
 **Distill:** pending
+
+---
+
+## 2026-12-02 — Persistence gap analysis (done)
+
+**Decision:** Document gaps in Docker volume persistence for Hermes Agent state so the team knows what survives container restart vs. host destruction before any production use.
+
+**Inputs:** Read compose.tpl.yaml (shared + ansible role), cloud-init.yaml, playbook.yml, config.yaml, tasks.py (cmd_destroy), CI destroy-on-close job, README.md persistence claims. Docker volume/bind mount docs (docs.docker.com).
+
+**Outputs:** Identified 6 gaps: (1) no HERMES_HOME env var so state.db/sessions/auth.json/skills land in container writable layer (wiped on destroy); (2) /opt/data is Docker-managed named volume, not host-accessible (lost if Docker host destroyed); (3) config_backend=file but config.yaml mounted :ro (blocks config writes); (4) no backup/restore mechanism; (5) destroy leaves orphaned volumes, CI destroy-on-close doesn't clean them; (6) template inconsistencies (volume name, cloud-init config_backend=remote vs local=file, missing port 9119/dashboard in cloud-init).
+
+**Reasoning:** The README claims sessions/skills/config/state survive container restarts via /opt/data named volume — true for container restarts, but not for container destruction of Hermes-managed state outside /opt/data, and not for host destruction. Need to close these gaps before production deployment.
+
+**Status:** done
+
+**Distill:** pending
+
+---
+
+## 2026-12-02 — Fixed all 6 persistence gaps (done)
+
+**Decision:** Implement fixes for every persistence gap: add HERMES_HOME=/opt/data to all compose templates, make config.yaml bind mount rw, sync cloud-init to match the local provider schema, add a backup/restore task, correct volume name documentation, and add host-destruction warnings.
+
+**Inputs:** Read all compose templates (shared + ansible role + cloud-init), playbook.yml, config.yaml, tasks.py, README.md, ops-runbook.md, CI workflow. Applied patches to all 7 files.
+
+**Outputs (files modified):**
+- `opentofu/shared/docker/compose.tpl.yaml` — added `HERMES_HOME=/opt/data`, added `{{ data_dir }}/config.yaml:/opt/data/config.yaml` rw bind mount
+- `ansible/roles/hermes_agent/templates/compose.tpl.yaml` — changed config.yaml mount `:ro` → rw, added `HERMES_HOME=/opt/data`
+- `cloud-init.yaml` — added port 9119, `HERMES_DASHBOARD=1`, `HERMES_HOME=/opt/data`, config.yaml bind mount, changed config_backend default `remote` → `file`
+- `tasks.py` — added `cmd_backup` (docker run --rm -v hermes-data:/source:ro tar to host ./backups/), registered in TASKS, added `--backup-dir` arg, import datetime
+- `README.md` — fixed volume name `data_hermes-data` → `hermes-data`, added host-destruction warning + backup reference
+- `ops-runbook.md` — fixed volume name, added backup/restore section with docker run commands, noted volume preservation on destroy
+- `devlog.md` — this entry
+
+**Verification:** `python3 -m py_compile tasks.py provision.py eval.py` OK; both compose templates parse as YAML with HERMES_HOME=/opt/data, rw config mount, hermes-data volume; all 12 pytest tests pass; `python3 tasks.py help` lists backup task.
+
+**Reasoning:** Closing gap 1 (HERMES_HOME) ensures state.db/sessions/auth.json/skills write to the persistent volume. Gap 2 (host destruction) mitigated by backup task + clear warnings. Gap 3 (ro config) fixed by rw mount. Gap 4 (no backup) fixed by new backup task. Gap 5 (orphaned volumes) — volumes intentionally preserved on destroy for data safety. Gap 6 (template drift) — all three templates now share the same schema.
+
+**Status:** done
+
+**Distill:** pending
+
+---
+
+## 2026-12-02 — Added persistence assertions to compose template test (done)
+
+**Decision:** Extend `test_compose_template_renders_valid_yaml` with assertions verifying the persistence config we just fixed, so regressions (removing HERMES_HOME, switching config mount back to :ro, dropping the named volume) are caught by CI.
+
+**Inputs:** Read tests/test_provisioner.py (existing compose template test). Verified all 12 tests pass before change.
+
+**Outputs (files modified):**
+- `tests/test_provisioner.py` — added `data_dir="/opt/data"` to template render context (was missing, causing `{{ data_dir }}` to resolve to empty); added 4 persistence assertions: `HERMES_HOME=/opt/data` in environment, config.yaml bind-mounted rw (not :ro), `hermes-data:/opt/data` volume mount, `hermes-data` named volume defined
+
+**Verification:** All 12 pytest tests pass, including `test_compose_template_renders_valid_yaml` with new persistence assertions and `test_tasks_test_runs` (which recursively runs pytest).
+
+**Reasoning:** The existing test already rendered the template to YAML and asserted on image/ports/command/restart — adding persistence keys to the same test is consistent, deterministic, and catches config regressions without requiring Docker at runtime. A backup task integration test would need Docker and is out of scope.
+
+**Status:** done
+
+**Distill:** pending
