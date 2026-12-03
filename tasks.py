@@ -165,6 +165,14 @@ def cmd_destroy(args: argparse.Namespace) -> None:
             dry_run=args.dry_run,
         )
 
+    if args.destroy_data:
+        volume_name = "hermes-data"
+        print(f"Removing Docker volume {volume_name} ...")
+        run_cmd(
+            ["docker", "volume", "rm", volume_name],
+            dry_run=args.dry_run,
+        )
+
     print("Destroy complete")
 
 
@@ -483,6 +491,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     for name in TASKS:
         subparsers.add_parser(name, help=TASKS[name].__doc__ or f"Run {name} task")
+
+    # --destroy-data is specific to the destroy task
+    destroy_parser = subparsers.choices["destroy"]
+    destroy_parser.add_argument(
+        "--destroy-data",
+        action="store_true",
+        help="Also remove the hermes-data Docker volume (data loss!)",
+    )
 
     return parser
 

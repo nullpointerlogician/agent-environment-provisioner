@@ -210,7 +210,7 @@ def test_tasks_rejects_invalid_task(project_root):
 #  .gitignore 
 
 def test_gitignore_blocks_secrets(project_root):
-    """.gitignore prevents .env from being tracked by git."""
+    """ .gitignore prevents .env from being tracked by git."""
     result = subprocess.run(
         ["git", "check-ignore", ".env"],
         cwd=project_root,
@@ -218,3 +218,88 @@ def test_gitignore_blocks_secrets(project_root):
         text=True,
     )
     assert result.returncode == 0, ".env should be gitignored"
+
+
+#  Round 2 hardening: new features
+
+
+def test_aws_adapter_files_exist(project_root):
+    """opentofu/aws/ has main.tf, variables.tf, outputs.tf with target_endpoint output."""
+    aws_dir = project_root / "opentofu" / "aws"
+    for fname in ("main.tf", "variables.tf", "outputs.tf"):
+        assert (aws_dir / fname).exists(), f"{fname} missing from opentofu/aws/"
+    outputs = (aws_dir / "outputs.tf").read_text()
+    assert 'output "target_endpoint"' in outputs, "target_endpoint output missing from aws outputs.tf"
+
+
+def test_eval_has_external_health_function(project_root):
+    """eval.py defines measure_external_health for host-port health checks."""
+    sys.path.insert(0, str(project_root))
+    import eval
+
+    assert hasattr(eval, "measure_external_health"), "measure_external_health missing from eval.py"
+    assert callable(eval.measure_external_health), "measure_external_health is not callable"
+
+
+def test_pyproject_toml_exists_and_valid(project_root):
+    """pyproject.toml exists and is valid TOML with required dependencies."""
+    pyproject = project_root / "pyproject.toml"
+    assert pyproject.exists(), "pyproject.toml missing"
+    import tomllib
+
+    data = tomllib.loads(pyproject.read_text())
+    assert "project" in data
+    deps = data["project"].get("dependencies", [])
+    assert "pyyaml" in str(deps), "pyyaml dependency missing"
+    assert "jinja2" in str(deps), "jinja2 dependency missing"
+    scripts = data["project"].get("scripts", {})
+    assert "provision" in scripts, "provision entry point missing"
+    assert "tasks" in scripts, "tasks entry point missing"
+
+
+def test_tasks_destroy_data_flag(project_root):
+    """tasks.py destroy supports --destroy-data flag."""
+    result = subprocess.run(
+        ["python3", "tasks.py", "destroy", "--help"],
+        cwd=project_root,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "--destroy-data" in result.stdout
+
+
+def test_pre_commit_config_exists(project_root):
+    """.pre-commit-config.yaml exists with ansible-lint, yamllint, ruff."""
+    pcm = project_root / ".pre-commit-config.yaml"
+    assert pcm.exists(), ".pre-commit-config.yaml missing"
+    content = pcm.read_text()
+    assert "ansible-lint" in content
+    assert "yamllint" in content
+    assert "ruff" in content
+
+
+def test_provision_instance_type_flag(project_root):
+    """provision.py supports --instance-type flag."""
+    result = subprocess.run(
+        ["python3", "provision.py", "--help"],
+        cwd=project_root,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "--instance-type" in result.stdout
+
+
+def test_eval_has_argparse_flags(project_root):
+    """eval.py supports --instance-type, --provider, --skip-external-health flags."""
+    result = subprocess.run(
+        ["python3", "eval.py", "--help"],
+        cwd=project_root,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "--instance-type" in result.stdout
+    assert "--provider" in result.stdout
+    assert "--skip-external-health" in result.stdout

@@ -1,0 +1,22 @@
+[Unit]
+Description=Hermes Agent Docker Compose Stack
+Documentation=https://github.com/nullpointerlogician/agent-environment-provisioner
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/data
+EnvironmentFile=-/opt/data/config.yaml
+ExecStartPre=/usr/bin/docker compose -f /opt/data/compose.yaml pull
+ExecStart=/usr/bin/docker compose -f /opt/data/compose.yaml up -d
+ExecStop=/usr/bin/docker compose -f /opt/data/compose.yaml down
+ExecReload=/usr/bin/docker compose -f /opt/data/compose.yaml restart
+TimeoutStartSec=300
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-environment-provisioner"
+version = "1.0.0"
+description = "Provider-agnostic Hermes Agent environment provisioner (OpenTofu + Ansible + Docker Compose)"
+requires-python = ">=3.13"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "NullPointerLogician"}]
+dependencies = [
+    "pyyaml>=6.0",
+    "jinja2>=3.0",
+]
+
+[project.scripts]
+provision = "provision:main"
+tasks = "tasks:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_functions = "test_*"
+addopts = "-q"
+
+[tool.setuptools]
+py-modules = ["provision", "tasks"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+select = ["E", "F", "I", "N"]
+
+[tool.ruff.isort]
+known-first-party = ["provision", "tasks"]

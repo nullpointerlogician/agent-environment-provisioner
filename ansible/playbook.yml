@@ -3,9 +3,32 @@
   vars:
     ingress_port: "{{ ingress_port | default(8642) }}"
     data_dir: "{{ data_dir | default('/opt/data') }}"
-    hermes_image: "nousresearch/hermes-agent:0.23.5"
-    config_backend: "file"
+    hermes_image: "{{ hermes_image | default('nousresearch/hermes-agent:0.23.5') }}"
+    config_backend: "{{ config_backend | default('remote') }}"
 
   roles:
     - role: system_prep
     - role: hermes_agent
+
+  tasks:
+    - name: Install systemd unit for Hermes Agent
+      become: true
+      copy:
+        src: files/hermes-agent.service
+        dest: /etc/systemd/system/hermes-agent.service
+        mode: '0644'
+      notify: reload systemd
+
+    - name: Enable Hermes Agent systemd service
+      become: true
+      systemd:
+        name: hermes-agent
+        enabled: yes
+        state: started
+        daemon_reload: yes
+
+  handlers:
+    - name: reload systemd
+      become: true
+      systemd:
+        daemon_reload: yes

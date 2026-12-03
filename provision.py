@@ -160,6 +160,8 @@ def main():
     )
     parser.add_argument("--hermes-image", default=DEFAULTS["hermes_image"],
                         help="Hermes Agent Docker image")
+    parser.add_argument("--instance-type", default="t3.micro",
+                        help="EC2 instance type for AWS provider (default: t3.micro)")
     parser.add_argument("--config-backend", default=DEFAULTS["config_backend"],
                         choices=["file", "remote"],
                         help="Hermes config backend (file or remote config plane)")
