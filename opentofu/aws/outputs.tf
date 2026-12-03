@@ -22,3 +22,8 @@ output "public_ip" {
   value       = aws_instance.hermes.public_ip
   description = "EC2 instance public IP"
 }
+
+output "dashboard_port" {
+  value       = var.dashboard_port
+  description = "Hermes Agent dashboard port"
+}

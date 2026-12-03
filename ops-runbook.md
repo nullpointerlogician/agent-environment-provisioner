@@ -62,7 +62,7 @@ Exports the `hermes-data` Docker volume to a timestamped `.tar.gz` in `./backups
 ### Restore Hermes data from backup
 
 ```bash
-docker run --rm -v hermes-data:/target -v /path/to/backup.tar.gz:/backup.tar.gz alpine:latest \
+docker run --rm -v hermes-data:/target -v /path/to/backup.tar.gz:/backup.tar.gz alpine:3.21 \
   tar xzf /backup.tar.gz -C /target
 ```
 
@@ -157,6 +157,6 @@ No secrets are committed to git.
 | Provider | Status |
 |---|---|
 | `local` |  Implemented (localhost via Docker Compose) |
-| `aws` |  Stub (wired in `provision.py`, `opentofu/aws/` not authored) |
+| `aws` |  Implemented | OpenTofu adapter at `opentofu/aws/` |
 | `gcp` |  Stub |
 | `digitalocean` |  Stub |

@@ -77,4 +77,4 @@ python3 tasks.py apply
 echo ""
 echo " Done! Hermes Agent is running."
 echo "   API:      http://localhost:8642/health"
-echo "   Dashboard: http://localhost:9119/login (admin / P@ssword1!)"
+echo "   Dashboard: http://localhost:9119/login"

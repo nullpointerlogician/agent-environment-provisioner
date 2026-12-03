@@ -33,3 +33,9 @@ variable "instance_type" {
   type        = string
   default     = "t3.micro"
 }
+
+variable "dashboard_port" {
+  description = "Host port exposed for the Hermes Agent dashboard"
+  type        = number
+  default     = 9119
+}

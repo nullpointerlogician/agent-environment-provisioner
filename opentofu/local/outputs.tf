@@ -12,3 +12,8 @@ output "hermes_image" {
   value       = var.hermes_image
   description = "Hermes Agent Docker image"
 }
+
+output "dashboard_port" {
+  value       = var.dashboard_port
+  description = "Hermes Agent dashboard port"
+}

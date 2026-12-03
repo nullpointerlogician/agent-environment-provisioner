@@ -144,7 +144,7 @@ agent-environment-provisioner/
 
 ```bash
 # Clone and deploy — one command
-git clone <your-fork>/agent-environment-provisioner.git
+git clone https://github.com/nullpointerlogician/agent-environment-provisioner.git
 cd agent-environment-provisioner
 python3 tasks.py apply
 ```
@@ -233,7 +233,7 @@ These are estimates based on Hetzner Cloud pricing as of Dec 2026. Actual costs 
 | Provider | Status | Notes |
 |----------|--------|-------|
 | `local` |  Implemented | Localhost via Docker Compose, no cloud credentials needed |
-| `aws` |  Stub | Wired in `provision.py`, `opentofu/aws/` not authored |
+| `aws` |  Implemented | OpenTofu adapter at `opentofu/aws/` — VPC + EC2 + security group |
 | `gcp` |  Stub | Wired in `provision.py`, `opentofu/gcp/` not authored |
 | `digitalocean` |  Stub | Wired in `provision.py`, `opentofu/digitalocean/` not authored |
 

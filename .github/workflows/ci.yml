@@ -35,13 +35,19 @@ jobs:
           pip install ansible==${{ env.ANSIBLE_VERSION }}
           pip install ansible-lint
 
-      - name: Validate OpenTofu configuration
+      - name: Validate OpenTofu configuration (local)
         working-directory: ./opentofu/local
         run: |
           tofu init
           tofu validate
           tofu plan -var=ingress_port=${{ env.PORT }} -out=tfplan.binary
           rm -f tfplan.binary
+
+      - name: Validate OpenTofu configuration (aws)
+        working-directory: ./opentofu/aws
+        run: |
+          tofu init
+          tofu validate
 
       - name: Validate Ansible playbook syntax
         working-directory: ./ansible
