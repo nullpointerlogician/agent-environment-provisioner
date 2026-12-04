@@ -30,6 +30,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 
 DEFAULTS: Dict[str, str] = {
     "port": "8642",
+    "dashboard_port": "9119",
     "data_dir": "/opt/data",
     "hermes_image": "nousresearch/hermes-agent:0.23.5",
     "config_backend": "file",
@@ -96,13 +97,22 @@ def cmd_apply(args: argparse.Namespace) -> None:
     require_binary("docker")
 
     port = args.port
+    dashboard_port = args.dashboard_port
     data_dir = args.data_dir
+    hermes_image = args.hermes_image
+    config_backend = args.config_backend
 
     # Validate port is numeric
     try:
         int(port)
     except ValueError:
         die(f"--port must be a number, got: {port}")
+
+    # Validate dashboard_port is numeric
+    try:
+        int(dashboard_port)
+    except ValueError:
+        die(f"--dashboard-port must be a number, got: {dashboard_port}")
 
     # Validate data_dir is an absolute path
     data_path = Path(data_dir)
@@ -128,7 +138,10 @@ def cmd_apply(args: argparse.Namespace) -> None:
             "-i", "inventory.ini",
             "playbook.yml",
             "-e", f"ingress_port={port}",
+            "-e", f"dashboard_port={dashboard_port}",
             "-e", f"data_dir={data_dir}",
+            "-e", f"hermes_image={hermes_image}",
+            "-e", f"config_backend={config_backend}",
         ],
         cwd=PROJECT_ROOT / "ansible",
         dry_run=args.dry_run,
@@ -473,9 +486,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="Ingress port for Hermes Agent API (default: 8642)",
     )
     parser.add_argument(
+        "--dashboard-port",
+        default=DEFAULTS["dashboard_port"],
+        help="Host port for Hermes Agent dashboard (default: 9119)",
+    )
+    parser.add_argument(
         "--data-dir",
         default=DEFAULTS["data_dir"],
         help="Persistent workspace directory (default: /opt/data)",
+    )
+    parser.add_argument(
+        "--hermes-image",
+        default=DEFAULTS["hermes_image"],
+        help="Hermes Agent Docker image (default: nousresearch/hermes-agent:0.23.5)",
+    )
+    parser.add_argument(
+        "--config-backend",
+        default=DEFAULTS["config_backend"],
+        choices=["file", "remote"],
+        help="Hermes config backend (default: file)",
     )
     parser.add_argument(
         "--backup-dir",
