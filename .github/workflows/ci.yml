@@ -49,6 +49,12 @@ jobs:
           tofu init
           tofu validate
 
+      - name: Validate OpenTofu configuration (digitalocean)
+        working-directory: ./opentofu/digitalocean
+        run: |
+          tofu init
+          tofu validate
+
       - name: Validate Ansible playbook syntax
         working-directory: ./ansible
         run: |
