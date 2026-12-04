@@ -26,10 +26,9 @@ jobs:
           python-version: "3.13"
 
       - name: Install OpenTofu
-        run: |
-          wget -qO- https://get.opentofu.org/opentofu | sh -s -- --install ${{ env.TOFU_VERSION }}
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
-          echo "$HOME/.local/usr/bin" >> $GITHUB_PATH
+        uses: opentofu/setup-opentofu@v2
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
 
       - name: Install Ansible
         run: |
@@ -91,10 +90,9 @@ jobs:
           python-version: "3.13"
 
       - name: Install OpenTofu
-        run: |
-          wget -qO- https://get.opentofu.org/opentofu | sh -s -- --install ${{ env.TOFU_VERSION }}
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
-          echo "$HOME/.local/usr/bin" >> $GITHUB_PATH
+        uses: opentofu/setup-opentofu@v2
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
 
       - name: Destroy OpenTofu infrastructure
         working-directory: ./opentofu/local
