@@ -29,6 +29,7 @@ jobs:
         run: |
           wget -qO- https://get.opentofu.org/opentofu | sh -s -- --install ${{ env.TOFU_VERSION }}
           echo "$HOME/.local/bin" >> $GITHUB_PATH
+          echo "$HOME/.local/usr/bin" >> $GITHUB_PATH
 
       - name: Install Ansible
         run: |
@@ -93,6 +94,7 @@ jobs:
         run: |
           wget -qO- https://get.opentofu.org/opentofu | sh -s -- --install ${{ env.TOFU_VERSION }}
           echo "$HOME/.local/bin" >> $GITHUB_PATH
+          echo "$HOME/.local/usr/bin" >> $GITHUB_PATH
 
       - name: Destroy OpenTofu infrastructure
         working-directory: ./opentofu/local
