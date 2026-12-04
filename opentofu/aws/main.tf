@@ -22,12 +22,6 @@ terraform {
 #   hermes_image     = ${var.hermes_image}
 #
 
-variable "aws_region" {
-  description = "AWS region for deployment"
-  type        = string
-  default     = "us-east-1"
-}
-
 resource "aws_vpc" "hermes" {
   cidr_block = "10.0.0.0/16"
 
@@ -131,7 +125,7 @@ resource "aws_instance" "hermes" {
               runcmd:
                 - systemctl enable docker
                 - systemctl start docker
-                - usermod -aG docker ${data_dir_user:-ubuntu}
+                - usermod -aG docker $${data_dir_user:-ubuntu}
                 - mkdir -p ${var.data_dir}
                 - cd ${var.data_dir} && docker compose up -d
               EOF
@@ -154,29 +148,4 @@ data "aws_ami" "ubuntu" {
     name   = "virtualization-type"
     values = ["hvm"]
   }
-}
-
-output "target_endpoint" {
-  value       = "http://${aws_instance.hermes.public_ip}:${var.ingress_port}"
-  description = "Hermes Agent API endpoint"
-}
-
-output "data_dir" {
-  value       = var.data_dir
-  description = "Persistent workspace directory"
-}
-
-output "hermes_image" {
-  value       = var.hermes_image
-  description = "Hermes Agent Docker image"
-}
-
-output "instance_id" {
-  value       = aws_instance.hermes.id
-  description = "EC2 instance ID"
-}
-
-output "public_ip" {
-  value       = aws_instance.hermes.public_ip
-  description = "EC2 instance public IP"
 }
