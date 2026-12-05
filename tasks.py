@@ -119,6 +119,15 @@ def cmd_apply(args: argparse.Namespace) -> None:
     if not data_path.is_absolute():
         die(f"--data-dir must be an absolute path, got: {data_dir}")
 
+    # Ensure config.yaml exists as a file — Docker bind-mounts create a
+    # directory for missing paths, which Hermes cannot read as config.
+    config_yaml_path = data_path / "config.yaml"
+    if config_yaml_path.exists() and config_yaml_path.is_dir():
+        die(f"{config_yaml_path} is a directory — remove it or provide a config.yaml file")
+    if not args.dry_run and not config_yaml_path.exists():
+        config_yaml_path.touch()
+        print(f"  Created placeholder {config_yaml_path}")
+
     print(f"Applying OpenTofu layout (opentofu/local) on port {port} ...")
     run_cmd(
         ["tofu", "init"],
@@ -154,6 +163,9 @@ def cmd_destroy(args: argparse.Namespace) -> None:
     """Destroy provisioned infrastructure."""
     require_binary("tofu")
     require_binary("docker")
+
+    if args.destroy_data and not args.confirm:
+        die("--destroy-data requires --confirm to acknowledge data loss")
 
     port = args.port
     data_dir = args.data_dir
@@ -527,6 +539,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--destroy-data",
         action="store_true",
         help="Also remove the hermes-data Docker volume (data loss!)",
+    )
+    destroy_parser.add_argument(
+        "--confirm",
+        action="store_true",
+        help="Confirm data loss when using --destroy-data",
     )
 
     return parser
